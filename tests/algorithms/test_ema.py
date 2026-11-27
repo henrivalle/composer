@@ -39,6 +39,21 @@ def validate_model(model1, model2):
         torch.testing.assert_close(model1_buffers[name].data, model2_buffers[name].data)
 
 
+def test_load_legacy_ema_state_requires_initialized_model():
+    algorithm = EMA()
+    legacy_state = {
+        'ema_weights_active': False,
+        'training_model': {'weight': torch.ones(1)},
+        'ema_model': {'weight': torch.zeros(1)},
+    }
+
+    with pytest.raises(ValueError, match='ema_model must be initialized'):
+        algorithm.load_state_dict(legacy_state)
+
+    assert algorithm.ema_model is None
+    assert 'training_model' in legacy_state
+
+
 @pytest.mark.parametrize('smoothing', [0, 0.5, 0.99, 1])
 @pytest.mark.parametrize(
     'model_cls',
